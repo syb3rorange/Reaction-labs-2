@@ -28,6 +28,77 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
+/* Landscape Optimization */
+@media (orientation: landscape), .force-landscape {
+  #app-root {
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    gap: 2rem;
+    padding: 1rem 2rem;
+    overflow: hidden;
+  }
+
+  #app-root.force-landscape {
+    min-height: 100vh;
+    height: 100vh;
+    width: 100vw;
+    position: fixed;
+    top: 0;
+    left: 0;
+  }
+
+  /* When forced on mobile portrait, we actually rotate the container */
+  @media (orientation: portrait) {
+    #app-root.force-landscape {
+      transform: rotate(90deg);
+      width: 100vh !important;
+      height: 100vw !important;
+      top: 50%;
+      left: 50%;
+      translate: -50% -50%;
+    }
+  }
+
+  #app-root > div:nth-child(3) { /* HUD */
+    width: 280px;
+    margin-bottom: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    height: auto;
+    justify-content: center;
+    max-width: none;
+    flex-shrink: 0;
+  }
+
+  #app-root > div:nth-child(4) { /* Main Game Area */
+    flex: 1;
+    margin-bottom: 0;
+    max-width: 600px;
+  }
+
+  #game-grid {
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  #idle-actions {
+    width: 220px;
+    padding-bottom: 0;
+    flex-shrink: 0;
+  }
+
+  #intensity-container {
+    margin-bottom: 0;
+  }
+
+  .mt-auto {
+    display: none; /* Hide footer in landscape to save space */
+  }
+}
+
 /* Custom glow for active buttons */
 .glow-active {
   box-shadow: 0 0 30px currentColor;

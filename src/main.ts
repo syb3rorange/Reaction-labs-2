@@ -1,4 +1,5 @@
 import './index.css';
+import * as icons from 'lucide';
 
 // Constants
 const GAME_COLORS = [
@@ -24,6 +25,7 @@ interface GameState {
   difficulty: number;
   dangerColor: string | null;
   buttonColors: (string | null)[];
+  isLandscapeForced: boolean;
 }
 
 // Sound Manager
@@ -91,6 +93,7 @@ class BoppoGame {
     difficulty: 1,
     dangerColor: null,
     buttonColors: Array(10).fill(null),
+    isLandscapeForced: localStorage.getItem('boppo-force-landscape') === 'true',
   };
 
   private buttonTimeouts: (number | null)[] = Array(10).fill(null);
@@ -99,6 +102,7 @@ class BoppoGame {
 
   // DOM Elements
   private elements = {
+    appRoot: document.getElementById('app-root')!,
     highScore: document.getElementById('high-score')!,
     currentScore: document.getElementById('current-score')!,
     gameGrid: document.getElementById('game-grid')!,
@@ -116,14 +120,21 @@ class BoppoGame {
     finalScore: document.getElementById('final-score')!,
     pauseBtn: document.getElementById('pause-btn')!,
     homeBtn: document.getElementById('home-btn')!,
+    layoutToggle: document.getElementById('layout-toggle')!,
   };
 
   constructor() {
     this.initGrid();
     this.setupEventListeners();
+    this.applyForcedLayout();
     this.updateUI();
+  }
+
+  private getIcon(name: string, size: number = 16, className: string = '') {
     // @ts-ignore
-    if (window.lucide) window.lucide.createIcons();
+    const icon = icons[name];
+    if (!icon) return '';
+    return icons.createElement(icon).outerHTML.replace('<svg', `<svg class="${className}" width="${size}" height="${size}"`);
   }
 
   private initGrid() {
@@ -144,7 +155,40 @@ class BoppoGame {
     document.getElementById('resume-btn')!.onclick = () => this.togglePause();
     document.getElementById('home-btn')!.onclick = () => this.goHome();
     document.getElementById('pause-home-btn')!.onclick = () => this.goHome();
+    document.getElementById('gameover-home-btn')!.onclick = () => this.goHome();
     document.getElementById('restart-btn')!.onclick = () => this.startGame(this.state.mode);
+    
+    this.elements.layoutToggle.onclick = () => this.toggleLayout();
+
+    // Set initial icons for static buttons
+    this.elements.pauseBtn.innerHTML = this.getIcon('Pause', 16);
+    this.elements.homeBtn.innerHTML = this.getIcon('Home', 16);
+    this.elements.layoutToggle.innerHTML = this.getIcon('RefreshCw', 16);
+    
+    document.getElementById('start-avoid')!.innerHTML = `${this.getIcon('AlertTriangle', 16, 'text-red-600 mr-4')} Avoid Mode`;
+    document.getElementById('start-target')!.innerHTML = `${this.getIcon('Target', 16, 'mr-4')} Target Mode`;
+    
+    document.getElementById('resume-btn')!.innerHTML = `${this.getIcon('Play', 16, 'mr-4')} Resume Link`;
+    document.getElementById('pause-home-btn')!.innerHTML = `${this.getIcon('Home', 16, 'mr-4')} Return Home`;
+    document.getElementById('restart-btn')!.innerHTML = `${this.getIcon('RefreshCw', 16, 'mr-4')} Re-Initialize Link`;
+    document.getElementById('gameover-home-btn')!.innerHTML = `${this.getIcon('Home', 16, 'mr-4')} Return Home`;
+  }
+
+  private toggleLayout() {
+    this.state.isLandscapeForced = !this.state.isLandscapeForced;
+    localStorage.setItem('boppo-force-landscape', this.state.isLandscapeForced.toString());
+    this.applyForcedLayout();
+    this.triggerHaptic('light');
+    this.soundManager.play('tap');
+    this.updateUI();
+  }
+
+  private applyForcedLayout() {
+    if (this.state.isLandscapeForced) {
+      this.elements.appRoot.classList.add('force-landscape');
+    } else {
+      this.elements.appRoot.classList.remove('force-landscape');
+    }
   }
 
   private triggerHaptic(type: 'light' | 'heavy' = 'light') {
@@ -324,7 +368,9 @@ class BoppoGame {
     
     // Visibility toggles
     this.elements.pauseBtn.classList.toggle('hidden', this.state.status !== 'playing');
-    this.elements.homeBtn.classList.toggle('hidden', this.state.status !== 'playing' && this.state.status !== 'gameOver');
+    this.elements.homeBtn.classList.toggle('hidden', 
+      this.state.status === 'idle' || this.state.status === 'loading'
+    );
     this.elements.idleActions.classList.toggle('hidden', this.state.status !== 'idle');
     this.elements.loadingOverlay.classList.toggle('hidden', this.state.status !== 'loading');
     this.elements.pauseOverlay.classList.toggle('hidden', this.state.status !== 'paused');
@@ -349,7 +395,7 @@ class BoppoGame {
             </div>
           </div>
           <div class="w-20 h-10 rounded-2xl border border-white/10 shadow-inner flex items-center justify-center transition-colors duration-500" style="background-color: ${this.state.dangerColor}">
-            <i data-lucide="${this.state.mode === 'avoid' ? 'alert-triangle' : 'target'}" class="w-4 h-4 text-white/30"></i>
+            ${this.getIcon(this.state.mode === 'avoid' ? 'AlertTriangle' : 'Target', 16, 'text-white/30')}
           </div>
         </div>
       `;
@@ -361,7 +407,7 @@ class BoppoGame {
     } else if (this.state.status === 'idle') {
       this.elements.modeIndicator.innerHTML = `
         <div class="h-[82px] flex flex-col items-center justify-center border border-dashed border-white/10 rounded-3xl bg-white/[0.01]">
-          <i data-lucide="loader-2" class="w-5 h-5 text-slate-700 animate-spin mb-2"></i>
+          ${this.getIcon('Loader2', 20, 'text-slate-700 animate-spin mb-2')}
           <p class="text-[9px] uppercase font-bold tracking-[0.3em] text-slate-600">Awaiting Sequence Command</p>
         </div>
       `;
@@ -376,9 +422,6 @@ class BoppoGame {
     for (let i = 0; i < 10; i++) {
       this.updateButtonUI(i);
     }
-    
-    // @ts-ignore
-    if (window.lucide) window.lucide.createIcons();
   }
 }
 
